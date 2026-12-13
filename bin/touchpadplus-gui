@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+from touchpadplus import compat  # noqa: E402
+
+compat.sanitize_snap_env()  # a snap terminal (VS Code) leaks settings that make GTK abort
+try:
+    from touchpadplus.gui import main  # noqa: E402
+except (ImportError, ValueError) as e:  # no PyGObject, or GTK 4 / libadwaita missing or too old
+    sys.exit(f"TouchPad+ settings can't start: {e}\n"
+             f"It needs GTK {compat.MIN_GTK[0]}.{compat.MIN_GTK[1]} and libadwaita {compat.MIN_ADW[0]}.{compat.MIN_ADW[1]} or newer; "
+             "`touchpadplus doctor` says what to install.\n"
+             "The gestures themselves don't need it: edit ~/.config/touchpadplus/config.toml.")
+sys.exit(main())

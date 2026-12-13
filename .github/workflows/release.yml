@@ -1,0 +1,36 @@
+name: Release
+
+# Push a tag like v0.2.0 and this builds touchpadplus-installer.sh and attaches it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag must match the version in the code
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' touchpadplus/__init__.py)"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match __version__ ${version}"; exit 1
+          fi
+      - run: python -m unittest discover -s tests -t .
+      - run: bash make-dist.sh
+      - name: Check the file before publishing it
+        run: |
+          cat dist/touchpadplus-installer.sh | bash -s -- --version
+          (cd dist && sha256sum touchpadplus-installer.sh > touchpadplus-installer.sh.sha256)
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/touchpadplus-installer.sh dist/touchpadplus-installer.sh.sha256 \
+            --title "TouchPad+ ${GITHUB_REF_NAME#v}" --generate-notes

@@ -1,0 +1,4 @@
+# Lets the logged-in user read the touchpad and create the virtual touchpad used for pointer lock.
+# Numbered 70 so it runs before systemd's uaccess handling (73-seat-late.rules).
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"
+KERNEL=="uinput", SUBSYSTEM=="misc", OPTIONS+="static_node=uinput", TAG+="uaccess"

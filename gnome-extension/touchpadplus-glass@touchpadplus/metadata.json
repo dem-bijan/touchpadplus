@@ -1,0 +1,14 @@
+{
+  "uuid": "touchpadplus-glass@touchpadplus",
+  "name": "TouchPad+ Glass",
+  "description": "Blurs the desktop behind the TouchPad+ settings window, so its transparent background becomes frosted glass. Affects no other window.",
+  "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "version": 1
+}

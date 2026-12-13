@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -t . -v
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -x install.sh make-dist.sh packaging/setup-system.sh dev/*.sh
+
+  installer-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the single-file installer
+        run: bash make-dist.sh
+      - name: It runs from a file, from a pipe, and unpacks
+        run: |
+          bash dist/touchpadplus-installer.sh --version
+          cat dist/touchpadplus-installer.sh | bash -s -- --version
+          bash <(cat dist/touchpadplus-installer.sh) --version
+          bash dist/touchpadplus-installer.sh --extract "$RUNNER_TEMP/unpacked"
+          test -f "$RUNNER_TEMP/unpacked/install.sh"
+      - name: A cut-off download refuses to run
+        run: |
+          if head -c 30000 dist/touchpadplus-installer.sh | bash -s -- --version; then
+            echo "a truncated installer ran"; exit 1
+          fi

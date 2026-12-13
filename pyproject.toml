@@ -1,0 +1,25 @@
+[project]
+name = "touchpadplus"
+version = "0.1.0"
+description = "Edge-slide touchpad gestures (volume, brightness, media seek) for Linux"
+readme = "README.md"
+license = { text = "MIT" }
+keywords = ["touchpad", "gestures", "evdev", "linux", "gnome"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: X11 Applications :: GTK",
+    "Programming Language :: Python :: 3",
+]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+touchpadplus = "touchpadplus.__main__:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["touchpadplus"]

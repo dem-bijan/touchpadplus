@@ -1,0 +1,30 @@
+# TouchPad+ settings. The settings window writes this file for you; you can also edit it by hand.
+# Location: ~/.config/touchpadplus/config.toml. Changes apply within a second, no restart needed.
+# Every value shown here is the default.
+
+# Only needed if the wrong device is picked: the touchpad's event file, `touchpadplus doctor` shows which one was found.
+# device = "/dev/input/event5"
+
+[gestures]
+engage = 0.015      # travel along the edge (fraction of the pad) before a slide locks in
+leave_extra = 0.08  # drifting this far past an edge's zone cancels the slide
+ignore_top = 0.0    # ignore touches in the top band of the pad (0 = off); a filter for palms resting there
+
+# One section per edge: [right], [left], [bottom].
+[right]
+action = "volume"   # none | volume | brightness | seek
+units_per_pad = 100 # change for one full slide along the edge (volume %, brightness %, seek seconds)
+margin = 0.06       # depth of the edge zone, as a fraction of the pad (0.01 to 0.3)
+lock = true         # freeze the pointer while sliding on this edge
+
+[left]
+action = "brightness"
+units_per_pad = 100
+margin = 0.06
+lock = true
+
+[bottom]
+action = "seek"
+units_per_pad = 120
+margin = 0.06
+lock = true
