@@ -6,7 +6,7 @@ import os
 from . import compat
 from .gestures import ACTIONS, BOTTOM, LEFT, RIGHT, EdgeConfig, GestureConfig
 
-DEFAULT_PATH = os.path.expanduser("~/.config/touchpadplus/config.toml")
+DEFAULT_PATH = os.path.join(compat.config_dir(), "config.toml")
 
 
 def load(path=None):

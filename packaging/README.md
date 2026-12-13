@@ -1,5 +1,8 @@
 # System pieces
 
+This is the Linux side. The Windows installer is in [windows/](windows/): `touchpadplus.spec` (PyInstaller), `touchpadplus.iss`
+(Inno Setup) and `build.ps1`, which runs both.
+
 `install.sh` does all of this. This is what each piece is, for doing it by hand or fixing it.
 
 ## Touchpad access (`setup-system.sh`, needs root)

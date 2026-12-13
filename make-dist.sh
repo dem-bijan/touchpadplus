@@ -18,7 +18,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # what ships: the app, the installer, the docs. Not tests, not caches.
-tar --owner=0 --group=0 --numeric-owner --exclude='__pycache__' --exclude='*.pyc' \
+tar --owner=0 --group=0 --numeric-owner --exclude='__pycache__' --exclude='*.pyc' --exclude='touchpadplus/win' \
     -cf - touchpadplus bin packaging gnome-extension assets docs install.sh config.example.toml README.md LICENSE \
     | gzip -9n > "$work/payload.tgz"
 sha="$(sha256sum "$work/payload.tgz" | cut -d' ' -f1)"

@@ -1,7 +1,8 @@
 # How TouchPad+ works
 
-This is a tour of the code for anyone who wants to understand it, fix it or port it. It is about 2,000 lines of Python
-with no third-party dependencies for the daemon (the settings window needs PyGObject, GTK 4 and libadwaita).
+This is a tour of the code for anyone who wants to understand it, fix it or port it. The Linux version is about 2,000
+lines of Python with no third-party dependencies for the daemon (the settings window needs PyGObject, GTK 4 and
+libadwaita); [the Windows version](#the-windows-version-touchpadpluswin) reuses its core.
 
 ## The big picture
 
@@ -102,7 +103,46 @@ adds a `Shell.BlurEffect` behind the TouchPad+ window and nothing else. The sett
 `~/.config/touchpadplus/gui.toml` (transparency and blur strength) and asks the Shell itself whether it is loaded.
 Without the extension the window is solid. Nothing else in the project depends on it.
 
-## Installation (`install.sh`, `make-dist.sh`, `packaging/`)
+## The Windows version (`touchpadplus/win/`)
+
+The gesture engine, the settings file and the action dispatcher are shared. Everything that talks to the operating system
+is separate, and `touchpadplus/win/` has a counterpart for each Linux piece:
+
+| Linux | Windows |
+| --- | --- |
+| `device.py`: evdev | `touchpad.py` and `native.py`: Raw Input, registered for HID usage page 0x0D, usage 0x05 (touchpads) |
+| `daemon.py` event loop | `background.py`: a hidden message-only window and its message loop |
+| `passthrough.py`: grab and re-emit through uinput | `pointer.py`: confine the cursor to one pixel while a slide is held |
+| `actions.py` backends | `actions.py`: volume keys, display WMI, the media session service |
+| systemd user service | a value in the user's Run key, one background copy enforced by a named mutex |
+| `gui.py`: GTK 4, libadwaita | `gui.py`: Tk with the Sun Valley (Windows 11) theme |
+| `install.sh` | PyInstaller and an Inno Setup installer, `packaging/windows/` |
+
+**Reading the touchpad.** A Windows Precision Touchpad is an HID device that sends one report per scan. Raw Input delivers
+a copy of each report to the hidden window even while another program has focus, and `hid.dll` decodes it against the
+device's own report layout (`native.PtpReader`). `ptp.Decoder` then turns reports into frames of normalised touches. It
+handles the "hybrid" mode in which a scan is split over several reports, and it drops contacts the touchpad flags as a
+palm. It is pure logic, so the tests drive it with simulated reports; only `PtpReader` needs Windows.
+
+**Freezing the pointer.** Windows has no equivalent of grabbing a device and re-emitting its events, so the cursor is
+confined to its current pixel with `ClipCursor` for as long as a slide is held. The hold ends when the finger lifts, when
+the touchpad has been quiet for a second, after 20 seconds at most, when the program exits, and at the next start in case
+a previous copy was force-quit.
+
+**Actions.** Volume presses the volume keys (so Windows shows its own pop-up). Brightness reads and sets the display
+through WMI, in PowerShell. Seek asks the system media transport controls, the service behind the lock-screen media
+controls, to move every session that is playing, also in PowerShell. Running these as a separate PowerShell process keeps
+a slow or failing call away from the input loop; bursts are coalesced just as on Linux.
+
+**One copy, and a way to stop it.** The background copy holds a named mutex, so a second one exits at once, and waits on a
+named event, which is how the settings window's switch and the uninstaller ask it to quit.
+
+**Packaging.** `touchpadplus.spec` builds two programs in one folder: `TouchPad+.exe` without a console (settings window and
+background copy) and `touchpadplus.exe` with one (`doctor`, `--stop`). `touchpadplus.iss` wraps the folder in a per-user
+installer with no administrator rights. `packaging/windows/build.ps1` runs both; `dev/win/build-wine.sh` runs the same
+steps on Linux with Wine.
+
+## Installation on Linux (`install.sh`, `make-dist.sh`, `packaging/`)
 
 `install.sh` is a plain Bash script that works on apt, dnf, pacman and zypper systems: it detects the distribution,
 installs what is missing, copies the app, sets up the touchpad access and the background service, and finishes by running
@@ -112,6 +152,6 @@ by the whole app as base64 text, checked against a SHA-256 on every run, so it c
 
 ## Tests
 
-`python3 -m unittest discover -s tests -t .` runs every test with no hardware: the gesture engine with synthetic touches,
+`python3 -m unittest discover -s tests -t .` runs every test with no hardware (on Windows, run `python -m unittest tests.test_win`): the gesture engine with synthetic touches,
 the daemon and pointer lock with fake devices, the actions with fake commands, the installer's generated files. The
 `dev/` folder has the heavier checks that use Docker (see [CONTRIBUTING.md](../CONTRIBUTING.md)).

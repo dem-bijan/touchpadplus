@@ -1,0 +1,68 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Unit tests (the parts that do not need a touchpad)
+        run: python -m unittest tests.test_win tests.test_gestures tests.test_compat -v
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the installer
+        run: powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+
+      - name: Install it silently, check it, remove it
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-ChildItem dist\windows\TouchPadPlus-*-setup.exe).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'TouchPad+'
+          Start-Process $setup -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir","/LOG=$env:RUNNER_TEMP\setup.log"
+          if (-not (Test-Path "$dir\TouchPad+.exe")) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw 'not installed' }
+          & "$dir\touchpadplus.exe" --version
+          # A runner has no touchpad, so doctor is expected to report one missing; it must still run to the end.
+          & "$dir\touchpadplus.exe" doctor
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'TouchPad+'
+          Write-Host "autostart entry: $run"
+          if ($run -notlike '*--background') { throw 'autostart entry missing' }
+          & "$dir\touchpadplus.exe" --stop
+          Start-Sleep -Seconds 2
+          Start-Process "$dir\unins000.exe" -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          Start-Sleep -Seconds 2
+          if (Test-Path "$dir\TouchPad+.exe") { throw 'not removed' }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'TouchPad+') { throw 'autostart entry left behind' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TouchPad+-windows-installer
+          path: dist/windows/TouchPadPlus-*-setup.exe
+
+  # Runs the Windows-only code for real (message window, raw input registration, pointer clip, registry, the
+  # settings window). A runner has no touchpad, so this cannot check touch data itself.
+  native-checks:
+    runs-on: windows-latest
+    continue-on-error: true   # informative while the Windows port is new; make it required once it is stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install sv-ttk pillow
+      - run: python dev/win/native-check.py
+      - run: python dev/win/gui-shot.py "$env:RUNNER_TEMP"

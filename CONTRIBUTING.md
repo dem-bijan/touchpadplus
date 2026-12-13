@@ -48,9 +48,28 @@ Each run installs with the real installer, runs the unit tests, starts the setti
 a screenshot. Results go to `/tmp/touchpadplus-distro-results`. A container has no touchpad, audio or backlight, so those
 still need a real machine.
 
+## Working on the Windows version
+
+The code is in `touchpadplus/win/`, and most of it can be tested on any system: `python -m unittest tests.test_win`.
+
+```
+bash dev/win/wine-test.sh          # on Linux, with Docker: builds the installer and checks it all under Wine
+```
+
+That runs the unit tests on a Windows Python, the Windows-only code (`dev/win/native-check.py`), the settings window
+(`dev/win/gui-shot.py`, with screenshots) and the real `setup.exe`: install, run, stop, uninstall. On Windows,
+`powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1` builds the installer (it needs Python and Inno
+Setup), and the two scripts in `dev/win/` run directly with `python`.
+
+Wine has no touchpad, so reading real touch data (`native.PtpReader`) can only be tested on a real Windows PC. If you have
+one, `touchpadplus.exe doctor` reports whether your touchpad's layout is understood, and running the background copy while
+sliding an edge, then reading `%LocalAppData%\TouchPad+\touchpadplus.log`, shows what it saw.
+
 ## Releasing (maintainers)
 
 1. Update `__version__` in `touchpadplus/__init__.py` and add the changes to `CHANGELOG.md`.
 2. Commit, then tag: `git tag v0.2.0 && git push --tags`.
 3. The release workflow checks that the tag matches `__version__`, runs the tests, builds `touchpadplus-installer.sh` with
-   `make-dist.sh` and attaches it to a new GitHub release. The install command in the README always fetches the latest one.
+   `make-dist.sh` and attaches it to a new GitHub release; a second job builds the Windows installer and attaches
+   `TouchPadPlus-<version>-setup.exe`, `TouchPadPlus-setup.exe` and a checksum file. The links in the README always fetch
+   the latest ones.

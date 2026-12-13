@@ -1,3 +1,4 @@
+import importlib.util
 import unittest
 
 from touchpadplus.gestures import EdgeGestureEngine, GestureConfig
@@ -125,6 +126,7 @@ class EdgeTests(unittest.TestCase):
         self.assertEqual(run(e, [[(0.97 - i * 0.01, 0.9 - i * 0.01)] for i in range(10)]), [])
 
 
+@unittest.skipUnless(importlib.util.find_spec("fcntl"), "the evdev slot tracker is Linux only")
 class SlotTrackerTests(unittest.TestCase):
     """Kernel drops ABS_MT events equal to the slot's previous value; coordinates must persist."""
 

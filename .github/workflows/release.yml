@@ -34,3 +34,25 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/touchpadplus-installer.sh dist/touchpadplus-installer.sh.sha256 \
             --title "TouchPad+ ${GITHUB_REF_NAME#v}" --generate-notes
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - run: python -m unittest tests.test_win tests.test_gestures tests.test_compat
+      - run: choco install innosetup --no-progress -y
+      - run: powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+      - name: Attach the installer to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist/windows
+          cp TouchPadPlus-*-setup.exe TouchPadPlus-setup.exe   # a name without the version: a link that always means "latest"
+          sha256sum TouchPadPlus-*-setup.exe > SHA256SUMS-windows.txt
+          gh release upload "${GITHUB_REF_NAME}" TouchPadPlus-*-setup.exe TouchPadPlus-setup.exe SHA256SUMS-windows.txt

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import re
 
 try:  # Python 3.11+
@@ -121,6 +122,13 @@ def load(path):
         return loads(raw.decode("utf-8"))
     except UnicodeDecodeError as e:
         raise TOMLDecodeError(str(e)) from None
+
+
+def config_dir():
+    """Where settings live: ~/.config/touchpadplus on Linux, %APPDATA%\\TouchPad+ on Windows."""
+    if sys.platform == "win32":
+        return os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "TouchPad+")
+    return os.path.expanduser("~/.config/touchpadplus")
 
 
 # The oldest GTK and libadwaita the settings window has been run on: Ubuntu 22.04 and Linux Mint 21.

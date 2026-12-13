@@ -8,6 +8,9 @@ uses [semantic versioning](https://semver.org/).
 First release.
 
 ### Added
+- Windows 11 version with a standard installer (per user, no administrator rights): the same gestures through Windows'
+  Raw Input, volume keys, display WMI and the media session service, a Tk settings window with the Windows 11 theme, and
+  `touchpadplus.exe doctor`. It has been tested with simulated touchpad reports and under Wine, not yet on real hardware.
 - Edge-slide gestures: right edge volume, left edge brightness, bottom edge media seek (only a player that is playing).
 - Pointer lock: the cursor stays still and nothing is clicked while sliding on an edge.
 - Settings window (GTK 4 and libadwaita, works from GTK 4.6 and libadwaita 1.1): per-edge action, sensitivity, edge width,

@@ -54,6 +54,7 @@ class SingleFileInstaller(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         for rel in ("install.sh", "touchpadplus/__init__.py", "LICENSE", "docs/how-it-works.md"):
             self.assertTrue(os.path.exists(os.path.join(dest, rel)), rel)
+        self.assertFalse(os.path.exists(os.path.join(dest, "touchpadplus", "win")), "Windows code is not for Linux")
 
     def test_a_download_cut_in_the_app_data_is_refused(self):
         r = self.run_bash("-s", "--", "--version", stdin=self.data[:30000])

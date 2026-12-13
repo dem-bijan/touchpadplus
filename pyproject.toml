@@ -14,6 +14,9 @@ classifiers = [
 requires-python = ">=3.9"
 dependencies = []
 
+[project.optional-dependencies]
+windows = ["sv-ttk"]   # the Windows 11 look of the settings window; works without it, in the plain Tk look
+
 [project.scripts]
 touchpadplus = "touchpadplus.__main__:main"
 
@@ -22,4 +25,4 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["touchpadplus"]
+packages = ["touchpadplus", "touchpadplus.win"]

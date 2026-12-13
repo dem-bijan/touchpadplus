@@ -11,6 +11,13 @@ program you run can create keyboard and mouse input. This is the same trade-off 
 it, install with `bash install.sh --no-system`: the gestures work, but the pointer moves while you slide.
 `touchpadplus-uninstall` removes the rule.
 
+## The Windows version
+
+It runs as your own user and installs for your own user only: no administrator rights, no driver, no Windows service.
+It reads raw touchpad input (what a touchpad sends to every program that registers for it), sends volume key presses,
+changes the display brightness and asks the media controls to seek. It does not send input of its own to other programs
+beyond those volume keys. The installer is not code-signed, so Windows SmartScreen warns on first run.
+
 ## Reporting a vulnerability
 
 Please do not open a public issue for a security problem. Use the repository's **Security** tab, then **Report a

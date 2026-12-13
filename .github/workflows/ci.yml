@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    # Python 3.9 has no build for the newest Ubuntu image, so the tests run on 24.04.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -26,7 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x install.sh make-dist.sh packaging/setup-system.sh dev/*.sh
+      # Only warnings and errors fail the build; the style hints differ between shellcheck versions.
+      - run: shellcheck -x --severity=warning install.sh make-dist.sh packaging/setup-system.sh dev/*.sh dev/win/*.sh
 
   installer-file:
     runs-on: ubuntu-latest

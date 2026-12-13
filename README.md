@@ -1,6 +1,6 @@
 # TouchPad+
 
-Slide a finger along the edge of your touchpad to control your computer.
+Slide a finger along the edge of your touchpad to control your computer. For Linux and Windows 11.
 
 - **Right edge:** volume
 - **Left edge:** brightness
@@ -12,7 +12,7 @@ how sensitive it is and how wide the edge is. Changes apply as you make them.
 TouchPad+ is free software under the [MIT license](LICENSE). It runs entirely on your machine: no network access, no
 accounts, no telemetry.
 
-## Install
+## Install on Linux
 
 Open a terminal and run:
 
@@ -69,7 +69,7 @@ touchpadplus-uninstall
 
 Your settings stay in `~/.config/touchpadplus` unless you add `--purge`.
 
-## What the installer changes
+## What the Linux installer changes
 
 In your home folder: the app in `~/.local/share/touchpadplus`, commands in `~/.local/bin`, an app menu entry and icon, a
 background service (`~/.config/systemd/user/touchpadplus.service`) and your settings in `~/.config/touchpadplus`.
@@ -89,11 +89,51 @@ in once. Without it, or on another desktop, the window is solid and everything e
 Every option is listed by `bash install.sh --help`: skip the packages, skip the touchpad-access step, skip the service,
 skip the extension, or only check.
 
+## Install on Windows 11
+
+1. Download [`TouchPadPlus-setup.exe`](https://github.com/dem-bijan/touchpadplus/releases/latest/download/TouchPadPlus-setup.exe)
+   (also on the [Releases](https://github.com/dem-bijan/touchpadplus/releases) page).
+2. Run it and follow the wizard. Leave "Start TouchPad+ when I sign in to Windows" ticked.
+3. Open **TouchPad+** from the Start menu to choose what each edge does.
+
+Windows may stop the first run with a blue "Windows protected your PC" box. That is SmartScreen being careful about a
+program from a publisher it does not know: the installer is not signed with a paid certificate. Choose **More info**, then
+**Run anyway**. The same code is on this page, and `TouchPadPlus-setup.exe` is built from it by the workflow in
+`.github/workflows`, so you can check what you are running.
+
+**You need** Windows 11 (Windows 10 version 1809 or newer may work) and a *Precision Touchpad*, which nearly every laptop
+from the last several years has. Settings > Bluetooth & devices > Touchpad says "Your PC has a precision touchpad" if
+yours is one.
+
+**It installs for your user only.** No administrator rights and no UAC prompt: the program goes in
+`%LocalAppData%\Programs\TouchPad+`, with a Start menu entry and, if you left it ticked, a start-at-sign-in entry. It
+installs no driver and no Windows service, and nothing changes outside your own account. Remove it like any app, from
+Settings > Apps > Installed apps; your settings in `%AppData%\TouchPad+` stay.
+
+**Something not working?** Open **TouchPad+ check** from the Start menu. It checks the touchpad, volume, brightness, media
+and the background program, and says what to do. The program's log is `%LocalAppData%\TouchPad+\touchpadplus.log`.
+
+How the edges work on Windows, where it differs from Linux:
+
+- **Volume** presses the keyboard's own volume keys, so you get Windows' usual volume pop-up (2% a step).
+- **Brightness** works on a laptop's own screen. An external monitor has no brightness control Windows can use.
+- **Media seek** moves any player that shows up in Windows' media controls (the pop-up with the volume, and the lock
+  screen), such as a video or music tab in a browser, or Spotify, when it is playing. Whether a player allows seeking is up
+  to the player.
+- **Freeze pointer** holds the cursor still while you slide. Windows does not let a program take the touchpad over, so
+  TouchPad+ pins the cursor to the spot instead; it can shift a pixel or two at the very start of a slide.
+
+**This version is new.** The installer, the settings window and the code that talks to Windows have been run in automated
+tests, and the code that turns touchpad data into touches is tested with simulated touchpad reports. It has not yet been
+tried against many real touchpads, so if an edge does not respond, `TouchPad+ check` output in an issue is exactly what is
+needed.
+
 ## Settings
 
 The window has one card per edge (what it does, how much one full slide changes, how deep the edge zone is, whether the
-pointer freezes), a switch for running in the background, and the glass appearance. Everything is stored in
-`~/.config/touchpadplus/config.toml`, which you can edit by hand; the daemon notices changes within a second.
+pointer freezes) and a switch for running in the background; on Linux also the glass appearance. Everything is stored in
+`~/.config/touchpadplus/config.toml` (on Windows `%AppData%\TouchPad+\config.toml`), which you can edit by hand; the
+background program notices changes within a second.
 [`config.example.toml`](config.example.toml) lists every key with its default.
 
 How a slide is recognised: a touch that starts inside an edge strip and travels along it becomes a slide; travel across
@@ -102,11 +142,11 @@ the amount you set (100% by default, so one full slide goes from silent to full 
 
 ## How it works
 
-The short version: TouchPad+ reads the touchpad directly from the kernel (evdev), decides whether a touch is an edge
-slide, and turns slides into volume, brightness or seek commands. It does not depend on your display server, which is why
-it works on Wayland, where programs cannot watch the pointer. [docs/how-it-works.md](docs/how-it-works.md) walks through
+The short version: TouchPad+ reads the touchpad directly (evdev on Linux, Windows' raw input on Windows), decides whether
+a touch is an edge slide, and turns slides into volume, brightness or seek commands. It does not depend on your display
+server, which is why it works on Wayland, where programs cannot watch the pointer. [docs/how-it-works.md](docs/how-it-works.md) walks through
 the code, module by module, and explains the decisions behind it: how pointer lock works, how media players are found,
-why there is a GNOME Shell extension. [packaging/README.md](packaging/README.md) describes each system file the installer
+why there is a GNOME Shell extension, and how the Windows version differs. [packaging/README.md](packaging/README.md) describes each system file the installer
 writes, for doing it by hand.
 
 ## What has been tried
@@ -118,6 +158,12 @@ Shell, on every version from 46 to 51. A fresh install in a container has no tou
 parts were checked on one real laptop (Ubuntu 24.04, GNOME 46, Wayland, an I2C touchpad). Other desktops (KDE, Xfce) and
 other touchpads have not been tried; if you try one, an issue with the output of `touchpadplus doctor` is the most useful
 thing you can send.
+
+The Windows version was built after the Linux one and checked differently: its unit tests, the Windows-only code (message
+window, raw-input registration, pointer confinement, registry entries, mutex), the settings window in light and dark, and
+the real installer (install, run, stop, uninstall) were run under Wine, which is a Windows-compatible layer, in Docker. The
+same steps run on a real Windows runner in the GitHub workflow. Reading touch data from a real Precision Touchpad has not
+been tried yet.
 
 ## Contributing
 
