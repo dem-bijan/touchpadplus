@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +34,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $setup = (Get-ChildItem dist\windows\TouchPadPlus-*-setup.exe).FullName
           $dir = Join-Path $env:RUNNER_TEMP 'TouchPad+'
-          Start-Process $setup -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir","/LOG=$env:RUNNER_TEMP\setup.log"
+          # Not Start-Process -Wait: that also waits for every program the installer started, and setup starts the
+          # background copy of the app, which never exits. Wait for the installer process itself.
+          $p = Start-Process $setup -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir","/LOG=$env:RUNNER_TEMP\setup.log"
+          if (-not $p.WaitForExit(300000)) { throw 'the installer did not finish in 5 minutes' }
           if (-not (Test-Path "$dir\TouchPad+.exe")) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw 'not installed' }
           & "$dir\touchpadplus.exe" --version
           # A runner has no touchpad, so doctor is expected to report one missing; it must still run to the end.
@@ -43,7 +47,8 @@ jobs:
           if ($run -notlike '*--background') { throw 'autostart entry missing' }
           & "$dir\touchpadplus.exe" --stop
           Start-Sleep -Seconds 2
-          Start-Process "$dir\unins000.exe" -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          $u = Start-Process "$dir\unins000.exe" -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          if (-not $u.WaitForExit(300000)) { throw 'the uninstaller did not finish in 5 minutes' }
           Start-Sleep -Seconds 2
           if (Test-Path "$dir\TouchPad+.exe") { throw 'not removed' }
           if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'TouchPad+') { throw 'autostart entry left behind' }
@@ -57,6 +62,7 @@ jobs:
   # settings window). A runner has no touchpad, so this cannot check touch data itself.
   native-checks:
     runs-on: windows-latest
+    timeout-minutes: 20
     continue-on-error: true   # informative while the Windows port is new; make it required once it is stable
     steps:
       - uses: actions/checkout@v4
