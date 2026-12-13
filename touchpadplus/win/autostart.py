@@ -33,7 +33,8 @@ def is_enabled():
 
 def set_enabled(on):
     import winreg
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+    # CreateKey opens the key and makes it first if a new profile has no Run key yet.
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
         if on:
             winreg.SetValueEx(key, VALUE, 0, winreg.REG_SZ, _quote(background_command()))
         else:
